@@ -1,6 +1,6 @@
 # EUA Report
 
-### FastAPI and SQL Data Pipeline for Automated Emissions Reporting
+### FastAPI and SQL Data Pipeline for Automated Reporting
 
 **From a manual Excel process to an API-driven data pipeline.** EUA Report is built to replace copy-and-paste spreadsheet work with a FastAPI service that reads noon reports from a SQL database, transforms them in code and returns a finished result. The user only picks a vessel.
 
