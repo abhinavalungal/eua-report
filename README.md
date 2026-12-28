@@ -65,6 +65,7 @@ flowchart LR
 | Concern | How it is handled |
 |---|---|
 | **Data contract** | Pydantic models define the JSON response, and FastAPI publishes the OpenAPI docs from them |
+| **Batch import** | A loader maps nested JSON exports from the reporting system to the SQL tables. It keeps the latest approved version of each report, normalizes times and fuel names, works out deliveries from the fuel balance, and commits everything or nothing. Tested with made-up exports |
 | **Bad data** | Fuel that rises with no delivery recorded is flagged in the result. Missing reports or an unclassifiable port stop the calculation with a clear message |
 | **Errors** | 404 for an unknown vessel or voyage, 422 for data that cannot be trusted, 503 when the database is unavailable |
 | **Dependencies** | The database connection is injected per request and always closed |
