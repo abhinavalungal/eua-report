@@ -2,7 +2,7 @@
 
 **From a manual Excel process to an API-driven data pipeline.** EUA Report is built to replace copy-and-paste spreadsheet work with a FastAPI service that reads noon reports from a SQL database, transforms them in code and returns a finished result. The user only picks a vessel.
 
-**Status:** a working prototype. The API runs on a sample SQLite database of made-up voyages and is not yet connected to the live Noon Reports database. The Docker setup is written but has not been run in a container yet.
+**Status:** a working prototype. The API runs on a sample SQLite database of made-up voyages and is not yet connected to the live Noon Reports database.
 
 The source code is private. This repository describes the engineering.
 
@@ -70,6 +70,7 @@ flowchart LR
 | **Health check** | `/health` reads the database, so it fails when the data is out of reach, not only when the process is down |
 | **Reproducible setup** | Every package version is fixed. A Dockerfile runs the service as a non-root user, and only the files it needs are let into the image |
 | **Testing** | Automated checks cover the calculation, scope rules, errors and unsafe input. The API and the file-based tool are held to the same reference voyage |
+| **CI** | On every push, GitHub Actions builds the container, runs the checks inside it, calls the running service and confirms that a missing database is reported as unhealthy |
 
 ## File-based pipeline
 
@@ -101,7 +102,7 @@ flowchart LR
 
 | Area | Tools |
 |---|---|
-| **API service** | ![Python](https://img.shields.io/badge/Python-1f6feb?style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-1f6feb?style=flat-square) ![Pydantic](https://img.shields.io/badge/Pydantic-1f6feb?style=flat-square) ![SQL](https://img.shields.io/badge/SQL-1f6feb?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-1f6feb?style=flat-square) ![Jinja](https://img.shields.io/badge/Jinja-1f6feb?style=flat-square) ![REST API Development](https://img.shields.io/badge/REST_API_Development-1f6feb?style=flat-square) |
+| **API service** | ![Python](https://img.shields.io/badge/Python-1f6feb?style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-1f6feb?style=flat-square) ![Pydantic](https://img.shields.io/badge/Pydantic-1f6feb?style=flat-square) ![SQL](https://img.shields.io/badge/SQL-1f6feb?style=flat-square) ![Docker](https://img.shields.io/badge/Docker-1f6feb?style=flat-square) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-1f6feb?style=flat-square) ![Jinja](https://img.shields.io/badge/Jinja-1f6feb?style=flat-square) ![REST API Development](https://img.shields.io/badge/REST_API_Development-1f6feb?style=flat-square) |
 | **Data engineering** | ![Data Extraction](https://img.shields.io/badge/Data_Extraction-0f766e?style=flat-square) ![Data Integration](https://img.shields.io/badge/Data_Integration-0f766e?style=flat-square) ![Data Quality](https://img.shields.io/badge/Data_Quality-0f766e?style=flat-square) ![Reconciliation](https://img.shields.io/badge/Reconciliation-0f766e?style=flat-square) |
 | **File-based tool** | ![JavaScript](https://img.shields.io/badge/JavaScript-475569?style=flat-square) ![Node.js](https://img.shields.io/badge/Node.js-475569?style=flat-square) ![SheetJS](https://img.shields.io/badge/SheetJS-475569?style=flat-square) ![pdf.js](https://img.shields.io/badge/pdf.js-475569?style=flat-square) ![Tesseract OCR](https://img.shields.io/badge/Tesseract_OCR-475569?style=flat-square) |
 
