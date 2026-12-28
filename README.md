@@ -66,6 +66,7 @@ flowchart LR
 | **Bad data** | Fuel that rises with no delivery recorded is flagged in the result. Missing reports or an unclassifiable port stop the calculation with a clear message |
 | **Errors** | 404 for an unknown vessel or voyage, 422 for data that cannot be trusted, 503 when the database is unavailable |
 | **Dependencies** | The database connection is injected per request and always closed |
+| **Access** | Every route that returns data needs a password, and the service refuses to start without one. It is a single shared password for now, not per-user accounts |
 | **Logging** | Every calculation, rejected voyage and database error is logged with its cause |
 | **Health check** | `/health` reads the database, so it fails when the data is out of reach, not only when the process is down |
 | **Reproducible setup** | Every package version is fixed. A Dockerfile runs the service as a non-root user, and only the files it needs are let into the image |
