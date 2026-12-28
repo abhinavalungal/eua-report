@@ -8,18 +8,18 @@ The source code is private. This repository describes the project.
 
 **Before:** the calculation was done in Excel. Users typed or pasted in the voyage data, applied the formulas and ran the calculations themselves.
 
+```mermaid
+flowchart LR
+    A["Collect voyage data"] --> B["Type or paste into Excel"] --> C["Apply formulas"] --> D["EUA result"]
+```
+
 **After:** the user selects a vessel. A FastAPI service retrieves its data from the Noon Reports database, runs the calculations and returns the result.
 
 ```mermaid
 flowchart LR
-    subgraph Before
-        A["Collect voyage data"] --> B["Type or paste into Excel"] --> C["Apply formulas"] --> D["EUA result"]
-    end
-    subgraph After
-        E["Select vessel"] --> F["FastAPI service"]
-        N[("Noon Reports database")] --> F
-        F --> G["Automated calculation"] --> H["EUA result"]
-    end
+    E["Select vessel"] --> F["FastAPI service"]
+    N[("Noon Reports database")] --> F
+    F --> G["Automated calculation"] --> H["EUA result"]
 ```
 
 | Stage | Before: Excel | After: automated |
