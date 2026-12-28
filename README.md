@@ -1,6 +1,8 @@
 # EUA Report
 
-**From a manual Excel process to an API-driven data pipeline.** EUA Report replaces copy-and-paste spreadsheet work with a FastAPI service that extracts voyage data from a database, transforms it in code and returns a finished result. The user only picks a vessel.
+**From a manual Excel process to an API-driven data pipeline.** EUA Report is built to replace copy-and-paste spreadsheet work with a FastAPI service that reads noon reports from a SQL database, transforms them in code and returns a finished result. The user only picks a vessel.
+
+**Status:** a working prototype. The API runs on a sample SQLite database of made-up voyages and is not yet connected to the live Noon Reports database.
 
 The source code is private. This repository describes the engineering.
 
@@ -20,14 +22,14 @@ flowchart LR
 ```mermaid
 flowchart LR
     U["Select vessel"] -->|request| API["FastAPI service"]
-    DB[("Noon Reports database")] -->|extract| API
+    DB[("Noon reports<br/>(sample database)")] -->|extract| API
     API --> T["Transform and calculate"]
     T -->|response| R["Report"]
 ```
 
 | Engineering concern | Before: Excel | After: automated |
 |---|---|---|
-| **Data ingestion** | Manual entry, copy and paste | Automated extraction from the Noon Reports database |
+| **Data ingestion** | Manual entry, copy and paste | The API queries the noon reports with SQL (sample database for now) |
 | **Data integration** | The user carries data from source to workbook | The API connects the source database to the calculation |
 | **Transformation** | Spreadsheet formulas, applied by hand | Transformation logic in code, run server-side |
 | **Interface** | A workbook the user has to know how to fill in | One parameter: the vessel name |
