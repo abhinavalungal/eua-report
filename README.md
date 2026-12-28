@@ -1,72 +1,88 @@
 # EUA Report
 
-**EU ETS voyage allowances, calculated for you.** EUA Report works out how many EU Allowances (EUAs) a voyage needs. It replaces an Excel process that depended on manual data entry and formulas.
+**From a manual Excel process to an API-driven data pipeline.** EUA Report replaces copy-and-paste spreadsheet work with a FastAPI service that extracts voyage data from a database, transforms it in code and returns a finished result. The user only picks a vessel.
 
-The source code is private. This repository describes the project.
+The source code is private. This repository describes the engineering.
 
 ## Before vs. After
 
-**Before:** the calculation was done in Excel. Users typed or pasted in the voyage data, applied the formulas and ran the calculations themselves.
+### The pipeline
+
+**Before:** the user was the pipeline. They collected the data, pasted it into Excel, applied the formulas and checked the result by eye.
 
 ```mermaid
 flowchart LR
-    A["Collect voyage data"] --> B["Type or paste into Excel"] --> C["Apply formulas"] --> D["EUA result"]
+    A["Collect source data"] --> B["Type or paste into Excel"] --> C["Apply formulas"] --> D["Report"]
 ```
 
-**After:** the user selects a vessel. A FastAPI service retrieves its data from the Noon Reports database, runs the calculations and returns the result.
+**After:** the service does the work. A vessel name is the only input.
 
 ```mermaid
 flowchart LR
-    E["Select vessel"] --> F["FastAPI service"]
-    N[("Noon Reports database")] --> F
-    F --> G["Automated calculation"] --> H["EUA result"]
+    U["Select vessel"] -->|request| API["FastAPI service"]
+    DB[("Noon Reports database")] -->|extract| API
+    API --> T["Transform and calculate"]
+    T -->|response| R["Report"]
 ```
 
-| Stage | Before: Excel | After: automated |
+| Engineering concern | Before: Excel | After: automated |
 |---|---|---|
-| **User input** | Enter or paste the voyage data | Select the vessel name |
-| **Data ingestion** | Manual copy and paste | Retrieved from the Noon Reports database |
-| **Data integration** | The user links the source data to the workbook | The API connects the source database to the calculation |
-| **Processing** | Done by hand in the workbook | Handled server-side by the FastAPI service |
-| **Calculation logic** | Excel formulas applied by the user | Rules held in code and applied the same way on every run |
-| **Repeating it for another vessel** | Go through the steps again | Select another vessel |
+| **Data ingestion** | Manual entry, copy and paste | Automated extraction from the Noon Reports database |
+| **Data integration** | The user carries data from source to workbook | The API connects the source database to the calculation |
+| **Transformation** | Spreadsheet formulas, applied by hand | Transformation logic in code, run server-side |
+| **Interface** | A workbook the user has to know how to fill in | One parameter: the vessel name |
+| **Repeatability** | Depends on the person and the copy of the file | The same logic runs on every request |
+| **Reuse** | Start again for each vessel | Same service, different vessel |
+| **Maintenance** | A formula change has to reach every copy of the workbook | Logic is changed in one place |
 
-## Offline voyage statement tool
+### The report
 
-A separate browser tool covers voyages supplied as files. It reads a voyage sheet and the Bunker Delivery Notes (BDNs), and works offline: nothing leaves the computer.
+| Before | After |
+|:---:|:---:|
+| <a href="screens/before-1-summary.png"><img src="screens/before-1-summary.png" width="380" alt="Old report, page 1: summary cards and two bar charts"></a> | <a href="screens/after-1-summary.png"><img src="screens/after-1-summary.png" width="460" alt="New report, page 1: key figure, route, totals and fuel breakdown on one page"></a> |
+| <a href="screens/before-2-legs.png"><img src="screens/before-2-legs.png" width="380" alt="Old report, page 2: vessel details, totals and leg table"></a> | <a href="screens/after-2-legs.png"><img src="screens/after-2-legs.png" width="460" alt="New report, page 2: one row per port stay and passage, with totals"></a> |
+
+*Click an image to see it full size. The old report has its identifying details masked. The new one was produced by the file-based tool below from a made-up voyage, so the figures are not comparable.*
+
+## How the API service works
+
+| Layer | Responsibility |
+|---|---|
+| **Request** | Takes the selected vessel |
+| **Extract** | Reads that vessel's records from the Noon Reports database |
+| **Transform** | Runs the calculations that used to be Excel formulas |
+| **Serve** | Returns the result, ready to use |
+
+## File-based pipeline
+
+Some voyages arrive as files instead: a spreadsheet, plus delivery notes as PDFs, scans or photos. A separate tool runs the whole pipeline in the browser, with no server and no upload.
 
 ```mermaid
 flowchart LR
-    X["Voyage sheet"] --> V["Validate and clean"]
-    B["BDN PDFs and scans"] --> O["Extract text, OCR for scans"]
-    V --> C["Consumption per port stay and passage"]
-    C --> R["EU ETS rules"]
-    V --> M["Match BDNs to bunker entries"]
-    O --> M
-    R --> S["Voyage statement"]
-    M --> S
+    X["Spreadsheet"] --> V["Validate schema"] --> N["Normalise types"] --> C["Transform"]
+    P["PDFs, scans, photos"] --> O["Parse text or OCR"] --> E["Extract fields"]
+    N --> M["Reconcile"]
+    E --> M
+    C --> R["Report"]
+    M --> R
 ```
 
-| Area | What it does |
+| Stage | Engineering detail |
 |---|---|
-| **Schema validation** | Rejects a voyage sheet whose fuel columns have moved, instead of reading the wrong figures |
-| **Data cleaning** | Parses mixed number and date formats, and flags dates that can be read two ways |
-| **Data quality checks** | IMO check digit, negative consumption, out-of-order dates and missing remaining-on-board (ROB) figures |
-| **Consumption** | Derived per port stay and passage from the ROB balance, including bunkers entered on the wrong row |
-| **Port classification** | Automatic; an unknown or conflicting port is left for the user to decide |
-| **Document extraction** | Reads BDN PDFs, with OCR for scans and photos |
-| **Reconciliation** | Matches each BDN to a bunker entry, and checks quantity against volume × density |
-| **Output** | Voyage statement ready to print or save as an A4 PDF |
+| **Schema validation** | The column layout is checked before any row is read. A shifted sheet is rejected, never read silently wrong |
+| **Type normalisation** | Handles `1,234.5`, `1.234,5` and mixed date formats. An ambiguous date is resolved from the other dates in the file and flagged |
+| **Unstructured data extraction** | Uses the PDF's text layer where there is one and falls back to OCR. On scans, key values are cropped and read a second time |
+| **Entity classification** | Locations are matched against a reference dictionary, longest match first. Conflicting matches go to the user, and the answer is remembered |
+| **Record matching** | Each document is scored against the spreadsheet entries on type, quantity, date and location, then paired with the best match |
+| **Data quality checks** | Check-digit validation, impossible negatives, out-of-order timestamps, missing values and cross-field checks |
+| **Error handling** | Problems are listed with the cell or file they came from. One unreadable document does not stop the run |
+| **Rules as code** | Regulatory rules and yearly rates sit in one calculation function, separate from parsing and display |
+| **Packaging** | A Node.js build script bundles libraries, OCR model and fonts into one HTML file that runs offline |
 
-### Calculation rules
+## Tech stack
 
-| Step | Rule |
+| Area | Tools |
 |---|---|
-| **Consumption, port stay** | Arrival ROB + bunkers − departure ROB |
-| **Consumption, passage** | Departure ROB + bunkers − next arrival ROB |
-| **Emissions** | Fuel × emission factor. CH₄ and N₂O are added from 2026 |
-| **EU ETS scope** | 100% between EU ports and in EU ports, 50% between an EU and a non-EU port, otherwise 0% |
-| **Phase-in** | 40% for 2024, 70% for 2025, 100% from 2026 |
-| **Adjustments** | Ice class 1A / 1A Super, and the outermost-region derogation |
-
-**Built with:** Python (FastAPI) for the API service; JavaScript, SheetJS, pdf.js and Tesseract.js for the browser tool.
+| **API service** | ![Python](https://img.shields.io/badge/Python-1f6feb?style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-1f6feb?style=flat-square) ![REST API Development](https://img.shields.io/badge/REST_API_Development-1f6feb?style=flat-square) |
+| **Data engineering** | ![Data Extraction](https://img.shields.io/badge/Data_Extraction-0f766e?style=flat-square) ![Data Integration](https://img.shields.io/badge/Data_Integration-0f766e?style=flat-square) ![Data Quality](https://img.shields.io/badge/Data_Quality-0f766e?style=flat-square) ![Reconciliation](https://img.shields.io/badge/Reconciliation-0f766e?style=flat-square) |
+| **File-based tool** | ![JavaScript](https://img.shields.io/badge/JavaScript-475569?style=flat-square) ![Node.js](https://img.shields.io/badge/Node.js-475569?style=flat-square) ![SheetJS](https://img.shields.io/badge/SheetJS-475569?style=flat-square) ![pdf.js](https://img.shields.io/badge/pdf.js-475569?style=flat-square) ![Tesseract OCR](https://img.shields.io/badge/Tesseract_OCR-475569?style=flat-square) |
